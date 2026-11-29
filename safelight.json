@@ -1,0 +1,14 @@
+{
+  "id": "keyframes",
+  "name": "Keyframes",
+  "version": "1.0.0",
+  "description": "Edit a few keyframes of a time-lapse and blend every frame between them: exposure, white balance, crop, masks and extension sliders move smoothly from one keyframe's look to the next, and the jumps where the camera's settings were changed become smooth ramps. Each frame gets one undoable step.",
+  "author": "Anthony Reimche",
+  "main": "dist/index.js",
+  "license": "GPL-3.0-or-later",
+  "categories": ["library"],
+  "keywords": ["time-lapse", "timelapse", "keyframe", "keyframes", "interpolate", "blend", "transition", "holy grail", "sequence", "batch"],
+  "repository": "anthonyreimche/Keyframes",
+  "worksWith": ["anthonyreimche/Library", "anthonyreimche/Batch-Consistency"],
+  "minAppVersion": "3.2.9"
+}

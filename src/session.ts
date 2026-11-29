@@ -1,0 +1,115 @@
+// Keyframes, a Safelight extension (GPL-3.0-or-later).
+//
+// The running extension: the curve and run state in one store, and the
+// engine's ties to Safelight (the selection, each photo's stored look, the
+// value descriptors, the catalogue commit). The panel only reads the store and
+// calls this.
+
+import { descriptorRules, type Curve } from "./blend";
+import { run, type EngineDeps, type Failure, type RunResult } from "./engine";
+import type { Marks } from "./marks";
+import type { AppStore, CatalogPhoto, SafelightAPI } from "./safelight";
+
+export const EXTENSION_ID = "keyframes";
+export const BLEND_LABEL = "Blend keyframes";
+
+export interface KeyframesState {
+  curve: Curve;
+  evenSettings: boolean;
+  busy: boolean;
+  progress: { done: number; total: number } | null;
+  status: string;
+  failures: Failure[];
+}
+
+export interface Session {
+  store: AppStore<KeyframesState>;
+  run(): Promise<void>;
+  stop(): void;
+  setCurve(curve: Curve): void;
+  setEvenSettings(on: boolean): void;
+}
+
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+function summary(res: RunResult): string {
+  if (res.error) return res.error;
+  if (res.cancelled) return "Stopped. Nothing was changed.";
+  const parts = [
+    res.changed === 0
+      ? "Every frame already has its keyframes' blend."
+      : `Blended ${plural(res.changed, "frame")} between ${plural(res.keyframes, "keyframe")}.`,
+  ];
+  if (res.steps) parts.push(`Evened out ${plural(res.steps, "setting change")}.`);
+  if (res.unread) parts.push(`${plural(res.unread, "frame")} had no exposure settings.`);
+  if (res.failures.length) parts.push(`${res.failures.length} couldn't be read.`);
+  return parts.join(" ");
+}
+
+export function createSession(api: SafelightAPI, marks: Marks): Session {
+  const catalog = api.stores.useCatalogStore;
+  const store = api.stores.create<KeyframesState>()(() => ({
+    curve: api.settings.get<Curve>("curve", "smooth") === "linear" ? "linear" : "smooth",
+    evenSettings: api.settings.get<unknown>("evenSettings", false) === true,
+    busy: false,
+    progress: null,
+    status: "",
+    failures: [],
+  }));
+
+  let abort: AbortController | null = null;
+  const photoOf = (id: string): CatalogPhoto | undefined => catalog.getState().photos.find((p) => p.id === id);
+
+  const deps: EngineDeps = {
+    getLook: (id) => api.catalog.getLook(id),
+    commit: (patches, label) => api.catalog.applyParamPatches(patches, label),
+    isKeyframe: (id) => marks.has(id),
+    nameOf: (id) => photoOf(id)?.filename ?? id,
+    timeOf: (id) => {
+      const photo = photoOf(id);
+      return photo ? api.library.captureTimeMs(photo.exif) : null;
+    },
+    exposureOf: (id) => {
+      const exif = photoOf(id)?.exif;
+      return { seconds: exif ? api.library.shutterSeconds(exif) : null, iso: exif?.iso, aperture: exif?.aperture };
+    },
+    rules: descriptorRules((key) => api.params.get(key)),
+  };
+
+  return {
+    store,
+    async run() {
+      if (store.getState().busy) return;
+      abort = new AbortController();
+      store.setState({ busy: true, progress: null, status: "", failures: [] });
+      try {
+        const res = await run(
+          {
+            ids: [...catalog.getState().selectedIds],
+            curve: store.getState().curve,
+            evenSettings: store.getState().evenSettings,
+            label: BLEND_LABEL,
+            signal: abort.signal,
+            onProgress: (done, total) => store.setState({ progress: { done, total } }),
+          },
+          deps,
+        );
+        store.setState({ status: summary(res), failures: res.failures });
+      } catch (error) {
+        store.setState({ status: `The run failed: ${error instanceof Error ? error.message : String(error)}` });
+      } finally {
+        abort = null;
+        store.setState({ busy: false, progress: null });
+      }
+    },
+    stop: () => abort?.abort(),
+    setCurve(curve) {
+      store.setState({ curve });
+      api.settings.set("curve", curve);
+    },
+    setEvenSettings(on) {
+      store.setState({ evenSettings: on });
+      api.settings.set("evenSettings", on);
+    },
+  };
+}
