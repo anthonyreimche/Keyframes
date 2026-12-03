@@ -21,6 +21,7 @@ import type {
   SafelightAPI,
   SegmentedControlProps,
   StackProps,
+  TextProps,
   ThumbnailBadgeContribution,
 } from "../../src/safelight";
 import { EXTENSION_ID } from "../../src/session";
@@ -59,6 +60,8 @@ export interface Rig {
   lookOf(id: string): { params: Record<string, unknown>; paramBag: Record<string, unknown> };
   /** Hold every getLook until the returned function is called. */
   hold(): () => void;
+  /** Hold the next commit until the returned function is called. */
+  holdCommit(): () => void;
 }
 
 const DESCRIPTORS: ParamDescriptor[] = [
@@ -97,6 +100,7 @@ export function fakeApi(photos: FakePhoto[]): Rig {
     photos.map((p) => [p.id, { params: { exposure: 0, processVersion: 2, ...p.params }, paramBag: { ...p.bag } }]),
   );
   const gate: { promise: Promise<void> | null } = { promise: null };
+  const commitGate: { promise: Promise<void> | null } = { promise: null };
   let targets: string[] = [];
 
   const catalog = create<{ photos: CatalogPhoto[]; selectedIds: Set<string> }>()(() => ({
@@ -114,16 +118,18 @@ export function fakeApi(photos: FakePhoto[]): Rig {
         React.createElement("button", { key: o.value, role: "radio", "aria-checked": o.value === value, title: o.title, onClick: () => onChange(o.value) }, o.label),
       ),
     );
-  const Toggle = ({ checked, onChange, label, ariaLabel }: ToggleProps) =>
+  const Toggle = ({ checked, onChange, label, ariaLabel, title }: ToggleProps) =>
     React.createElement(
       "label",
-      null,
+      { title },
       React.createElement("input", { type: "checkbox", checked, "aria-label": ariaLabel, onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.checked) }),
       label,
     );
   const ProgressBar = ({ value }: ProgressBarProps) => React.createElement("progress", { value }, null);
   const Row = ({ children }: RowProps) => React.createElement("div", null, children);
   const Stack = ({ children, style }: StackProps) => React.createElement("div", { style }, children);
+  const Text = ({ tone, role, title, children }: TextProps) =>
+    React.createElement("span", { role, title, "data-tone": tone ?? "primary" }, children);
   const ThumbnailBadge = ({ children, title }: { children: React.ReactNode; title?: string }) =>
     React.createElement("span", { title, "data-badge": "" }, children);
 
@@ -164,6 +170,7 @@ export function fakeApi(photos: FakePhoto[]): Rig {
       },
       applyParamPatches: async (patches: Patch[], label: string) => {
         commits.push({ patches, label });
+        if (commitGate.promise) await commitGate.promise;
         for (const p of patches) {
           const look = looks.get(p.photoId)!;
           look.params = { ...look.params, ...p.params };
@@ -181,6 +188,7 @@ export function fakeApi(photos: FakePhoto[]): Rig {
       ProgressBar,
       Row,
       Stack,
+      Text,
     },
   };
 
@@ -205,6 +213,14 @@ export function fakeApi(photos: FakePhoto[]): Rig {
       gate.promise = new Promise<void>((resolve) => (release = resolve));
       return () => {
         gate.promise = null;
+        release();
+      };
+    },
+    holdCommit: () => {
+      let release!: () => void;
+      commitGate.promise = new Promise<void>((resolve) => (release = resolve));
+      return () => {
+        commitGate.promise = null;
         release();
       };
     },

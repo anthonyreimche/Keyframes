@@ -6,7 +6,7 @@ To even out flicker afterwards, use **Batch Consistency**'s **Sequence** mode on
 
 ## Using it
 
-1. Select a frame in the Library and choose **Mark as keyframe** from the grid's menu. Keyframes show ◆ on their thumbnail. To mark them from the keyboard, bind **Toggle keyframe** under the Library shortcuts.
+1. Select a frame in the Library and choose **Mark as keyframe** from the grid's menu. Keyframes show ◆ on their thumbnail. To mark them from the keyboard, bind **Toggle keyframe** in Preferences, under **Shortcuts › Extensions**.
 2. Edit each keyframe as you want that moment of the sequence to look.
 3. Select the whole sequence, open the **Keyframes** panel and press **Blend**.
 
@@ -23,11 +23,11 @@ At least the first and last frames must be keyframes. Mark them and leave them a
 
 ## What blends
 
-- Every number that both keyframes have blends. That includes the sliders, the crop and straighten, curve points when both curves have the same number of points, masks the two keyframes share (matched by their id), and the float sliders of installed extensions. An extension value that one keyframe doesn't set counts as that slider's default.
-- Anything that can't sit between two values takes the earlier keyframe's value. That covers switches (including an extension's on/off value), menus, modes and sliders that move in whole steps, the display transform, and curves or brush strokes whose shape differs. It changes at the next keyframe.
+- Every number that both keyframes have blends. That includes the sliders, the crop and straighten, curve points when both curves have the same number of points, masks the two keyframes share (matched by their id), and the float sliders of installed extensions, including the many that move in ones from 0 to 100. A blended extension value lands on its slider's step. An extension value that one keyframe doesn't set counts as that slider's default.
+- Anything that can't sit between two values takes the earlier keyframe's value. That covers switches (including an extension's on/off value), menus, modes and short whole-step sliders that pick one of a few positions, the display transform, and curves or brush strokes whose shape differs. It changes at the next keyframe.
 - A value an extension works out for each photo, such as a lens profile, stays as each frame has it. So does a value from an extension that isn't installed.
 
-**Stop** cancels a run while it reads the frames and changes nothing. A frame that can't be read is listed by name and left as it is. If a keyframe can't be read, nothing is changed.
+**Stop** cancels a run while it reads the frames and changes nothing. Once the blends are being written it can't be stopped; undo each frame's step instead. A frame that can't be read is listed by name and left as it is. If a keyframe can't be read, nothing is changed.
 
 ## Install and develop
 

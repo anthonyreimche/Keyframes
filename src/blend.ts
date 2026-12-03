@@ -10,7 +10,8 @@ import type { DevelopParams, ParamDescriptor } from "./safelight";
 export type Curve = "smooth" | "linear";
 
 export interface Look {
-  params: DevelopParams | Record<string, unknown>;
+  params: Partial<DevelopParams>;
+  /** The runtime param bag: extension values by qualified key. */
   paramBag: Record<string, unknown>;
 }
 
@@ -22,7 +23,8 @@ export interface Keyframe {
 
 /** What a frame is given: settings, and the bag keys it takes from its keyframes. */
 export interface Blend {
-  params: Record<string, unknown>;
+  params: Partial<DevelopParams>;
+  /** The runtime param bag: extension values by qualified key. */
   paramBag: Record<string, unknown>;
 }
 
@@ -35,17 +37,33 @@ export interface Rules {
   defaultOf(key: string): unknown;
   /** A bag key met inside a value (a mask's bag) that must not blend. */
   holdsNested(key: string): boolean;
+  /** A blended value of `key` put on its slider's step, since the slider prints it as stored. */
+  snap(key: string, value: unknown): unknown;
 }
 
 const FLOAT_TYPES: ReadonlySet<string> = new Set(["float", "vec2", "vec3", "vec4", "mat3", "mat4"]);
 
+/** The most whole steps a mode's or small count's slider spans. Ordinary
+ *  sliders that move in ones span far more (0 to 100, -100 to 100). */
+const MODE_STEPS = 16;
+
 /** Whether a value can sit between two settings: a float uniform, unless its
- *  slider moves in whole steps (a mode such as 0, 1, 2, or a count) or it is a
- *  single float with no slider range at all (an on/off flag). */
+ *  slider picks one of a few whole positions (a mode such as 0, 1, 2, or a small
+ *  count) or it is a single float with no slider range at all (an on/off flag). */
 function blends(d: ParamDescriptor): boolean {
   if (!FLOAT_TYPES.has(d.glslType)) return false;
   if (d.glslType === "float" && !d.length && !d.range) return false;
-  return !((d.range?.step ?? 0) >= 1);
+  const step = d.range?.step ?? 0;
+  return !(step >= 1 && d.range && (d.range.max - d.range.min) / step <= MODE_STEPS);
+}
+
+const decimalsOf = (n: number) => (String(n).split(".")[1] ?? "").length;
+
+function onStep(value: unknown, min: number, step: number): unknown {
+  if (Array.isArray(value)) return value.map((v) => onStep(v, min, step));
+  if (!isNumber(value)) return value;
+  const snapped = min + Math.round((value - min) / step) * step;
+  return Number(snapped.toFixed(Math.max(decimalsOf(min), decimalsOf(step))));
 }
 
 /** Rules from the descriptors of the installed extensions' values: values that
@@ -62,6 +80,10 @@ export function descriptorRules(describe: (key: string) => ParamDescriptor | und
     holdsNested(key) {
       const d = describe(key);
       return d !== undefined && (d.computed || !blends(d));
+    },
+    snap(key, value) {
+      const range = describe(key)?.range;
+      return range?.step && range.step > 0 ? onStep(value, range.min, range.step) : value;
     },
   };
 }
@@ -126,7 +148,7 @@ function walk(a: unknown, b: unknown, prev: unknown, next: unknown, s: Span, rul
     for (const [key, value] of Object.entries(a)) {
       out[key] =
         key in b && !rules.holdsNested(key)
-          ? walk(value, b[key], isPlain(prev) ? prev[key] : undefined, isPlain(next) ? next[key] : undefined, s, rules)
+          ? rules.snap(key, walk(value, b[key], isPlain(prev) ? prev[key] : undefined, isPlain(next) ? next[key] : undefined, s, rules))
           : value;
     }
     return out;
@@ -148,7 +170,7 @@ export function blendAt(keyframes: readonly Keyframe[], index: number, curve: Cu
   const t = B.index === A.index ? 0 : Math.min(1, Math.max(0, (index - A.index) / (B.index - A.index)));
   const span: Span = { xPrev: P?.index ?? null, xA: A.index, xB: B.index, xNext: N?.index ?? null, t, curve };
 
-  const params = walk(A.look.params, B.look.params, P?.look.params, N?.look.params, span, rules) as Plain;
+  const params = walk(A.look.params, B.look.params, P?.look.params, N?.look.params, span, rules) as Partial<DevelopParams>;
   delete params.processVersion;
 
   const keys = new Set([...keyframes.flatMap((kf) => Object.keys(kf.look.paramBag)), ...Object.keys(ownBag)]);
@@ -157,7 +179,7 @@ export function blendAt(keyframes: readonly Keyframe[], index: number, curve: Cu
     const rule = rules.bagRule(key);
     if (rule === "own") continue;
     const at = (kf: Keyframe | undefined) => (kf ? (kf.look.paramBag[key] ?? rules.defaultOf(key)) : undefined);
-    paramBag[key] = rule === "hold" ? at(A) : walk(at(A), at(B), at(P), at(N), span, rules);
+    paramBag[key] = rule === "hold" ? at(A) : rules.snap(key, walk(at(A), at(B), at(P), at(N), span, rules));
   }
   return { params, paramBag };
 }

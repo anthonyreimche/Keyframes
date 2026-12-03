@@ -33,8 +33,8 @@ Time-lapse edits that change over the sequence. You edit a few keyframes, and ev
   - Anything else takes the earlier keyframe's value: booleans, strings, null, and values whose shape differs.
   - A Smooth tangent at a keyframe uses its neighbours' values at the same place (by key, index or id). Where a neighbour has none, the tangent is zero.
 - Settings: every `DevelopParams` key except `processVersion`.
-- Bag keys come from the union of the keyframes' bags and the frame's own. A described key that only the frame holds goes back to its default. Keys with a descriptor that are not computed take part, and a keyframe without the key counts as having its default. Only float uniforms (`float`, `vecN`, `mat`) blend, and not those whose slider step is 1 or more, which are modes or counts (Blur Reduction's `kind` is 0/1/2), nor a single `float` with no range, which is a flag (Contrast Equalizer's `active`). `int`, `bool`, whole-step floats and other types take the earlier keyframe's value. Computed keys and keys with no descriptor (an extension that isn't installed) stay as each frame has them. A key nested inside a value (a mask's bag) blends structurally, except where its descriptor says int or bool.
-- Commit: one `applyParamPatches` call labelled "Blend keyframes". Each in-between frame gets one step in Keyframes' history, and a frame already at the blend is left out. **Stop** while reading the looks writes nothing.
+- Bag keys come from the union of the keyframes' bags and the frame's own. A described key that only the frame holds goes back to its default. Keys with a descriptor that are not computed take part, and a keyframe without the key counts as having its default. Only float uniforms (`float`, `vecN`, `mat`) blend, and not those whose slider step is 1 or more over at most 16 steps, which are modes or small counts (Blur Reduction's `kind` is 0/1/2), nor a single `float` with no range, which is a flag (Contrast Equalizer's `active`). A wider whole-step slider (Glow's Amount, 0 to 100 in ones) blends. A blended value is put on its slider's step. `int`, `bool`, short whole-step floats and other types take the earlier keyframe's value. Computed keys and keys with no descriptor (an extension that isn't installed) stay as each frame has them. A key nested inside a value (a mask's bag) blends structurally, except where its descriptor says int or bool.
+- Commit: one `applyParamPatches` call labelled "Blend keyframes". Each in-between frame gets one step in Keyframes' history, and a frame already at the blend is left out. **Stop** while reading the looks writes nothing; reading yields to the panel every 16 ms and once before the commit so a press lands. During the commit Stop is disabled.
 - Summary: "Blended N frames between K keyframes." The panel lists each photo that couldn't be read, with the reason, and leaves it out.
 
 ## Even out setting changes (holy grail)
@@ -53,5 +53,5 @@ A day-to-night time-lapse is shot with the shutter, aperture or ISO changed by a
 
 - A Smooth / Linear segmented control, remembered.
 - "K keyframes in N selected".
-- A primary button "Blend N frames" (or "Mark two or more keyframes in the selection"), with a progress bar and Stop while it runs.
-- A status line and a list of failures.
+- A primary button "Blend N frames" (or "Mark two or more keyframes"), with a progress bar and Stop while it runs.
+- A status line and a list of failures, shown only while the selection is the one the run used.

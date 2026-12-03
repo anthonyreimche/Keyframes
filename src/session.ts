@@ -17,9 +17,13 @@ export interface KeyframesState {
   curve: Curve;
   evenSettings: boolean;
   busy: boolean;
+  /** The commit is running and can no longer be stopped. */
+  writing: boolean;
   progress: { done: number; total: number } | null;
   status: string;
   failures: Failure[];
+  /** The selection the status and failures describe. */
+  statusFor: ReadonlySet<string>;
 }
 
 export interface Session {
@@ -52,9 +56,11 @@ export function createSession(api: SafelightAPI, marks: Marks): Session {
     curve: api.settings.get<Curve>("curve", "smooth") === "linear" ? "linear" : "smooth",
     evenSettings: api.settings.get<unknown>("evenSettings", false) === true,
     busy: false,
+    writing: false,
     progress: null,
     status: "",
     failures: [],
+    statusFor: new Set<string>(),
   }));
 
   let abort: AbortController | null = null;
@@ -81,16 +87,18 @@ export function createSession(api: SafelightAPI, marks: Marks): Session {
     async run() {
       if (store.getState().busy) return;
       abort = new AbortController();
-      store.setState({ busy: true, progress: null, status: "", failures: [] });
+      const ids = [...catalog.getState().selectedIds];
+      store.setState({ busy: true, progress: null, status: "", failures: [], statusFor: new Set(ids) });
       try {
         const res = await run(
           {
-            ids: [...catalog.getState().selectedIds],
+            ids,
             curve: store.getState().curve,
             evenSettings: store.getState().evenSettings,
             label: BLEND_LABEL,
             signal: abort.signal,
             onProgress: (done, total) => store.setState({ progress: { done, total } }),
+            onWriting: () => store.setState({ writing: true }),
           },
           deps,
         );
@@ -99,7 +107,7 @@ export function createSession(api: SafelightAPI, marks: Marks): Session {
         store.setState({ status: `The run failed: ${error instanceof Error ? error.message : String(error)}` });
       } finally {
         abort = null;
-        store.setState({ busy: false, progress: null });
+        store.setState({ busy: false, writing: false, progress: null });
       }
     },
     stop: () => abort?.abort(),

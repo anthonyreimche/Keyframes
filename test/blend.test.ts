@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { blendAt, descriptorRules, type Keyframe, type Look } from "../src/blend";
-import type { ParamDescriptor } from "../src/safelight";
+import type { DevelopParams, ParamDescriptor } from "../src/safelight";
 
 const descriptor = (
   qualifiedKey: string,
@@ -22,13 +22,14 @@ const DESCRIPTORS = new Map(
     descriptor("glow.s.on", "bool", false),
     descriptor("glow.s.kind", "float", 0, false, { min: 0, max: 2, step: 1 }),
     descriptor("glow.s.radius", "float", 1, false, { min: 0, max: 15, step: 0.1 }),
+    descriptor("glow.s.strength", "float", 0, false, { min: 0, max: 100, step: 1 }),
     descriptor("lens.s.profile", "vec4", [0, 0, 0, 0], true),
   ].map((d) => [d.qualifiedKey, d]),
 );
 const rules = descriptorRules((key) => DESCRIPTORS.get(key));
 
 const look = (params: Record<string, unknown>, paramBag: Record<string, unknown> = {}): Look => ({
-  params: { processVersion: 2, ...params },
+  params: { processVersion: 2, ...params } as Partial<DevelopParams>,
   paramBag,
 });
 const key = (index: number, l: Look): Keyframe => ({ index, look: l });
@@ -162,6 +163,27 @@ describe("blendAt on extension values", () => {
     const bag = blendAt([key(0, a), key(2, b)], 1, "linear", rules).paramBag;
     expect(bag["glow.s.kind"]).toBe(0);
     expect(bag["glow.s.radius"]).toBeCloseTo(3, 12);
+  });
+
+  it("blends a 0 to 100 slider that moves in ones, as most extension sliders do", () => {
+    const a = look({}, { "glow.s.strength": 20 });
+    const b = look({}, { "glow.s.strength": 60 });
+    const frames = [key(0, a), key(4, b)];
+    expect(blendAt(frames, 2, "linear", rules).paramBag["glow.s.strength"]).toBe(40);
+    expect(blendAt(frames, 1, "linear", rules).paramBag["glow.s.strength"]).toBe(30);
+  });
+
+  it("lands a blended slider value on the slider's step", () => {
+    const strength = blendAt([key(0, look({}, { "glow.s.strength": 20 })), key(3, look({}, { "glow.s.strength": 60 }))], 1, "smooth", rules);
+    expect(Number.isInteger(strength.paramBag["glow.s.strength"])).toBe(true);
+    const radius = blendAt([key(0, look({}, { "glow.s.radius": 2 })), key(3, look({}, { "glow.s.radius": 2.5 }))], 1, "linear", rules);
+    expect(radius.paramBag["glow.s.radius"]).toBe(2.2);
+  });
+
+  it("lands a blended value inside a mask's bag on the slider's step", () => {
+    const a = look({ masks: [{ id: "m", bag: { "glow.s.strength": 0 } }] });
+    const b = look({ masks: [{ id: "m", bag: { "glow.s.strength": 10 } }] });
+    expect(blendAt([key(0, a), key(3, b)], 1, "linear", rules).params.masks).toEqual([{ id: "m", bag: { "glow.s.strength": 3 } }]);
   });
 
   it("holds a single float with no slider range, an on/off flag, and blends a vector without one", () => {

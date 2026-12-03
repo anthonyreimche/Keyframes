@@ -39,6 +39,8 @@ export interface RunOptions {
   label: string;
   signal?: AbortSignal;
   onProgress?(done: number, total: number): void;
+  /** The commit is starting; from here the run can't be stopped. */
+  onWriting?(): void;
 }
 
 export interface RunResult {
@@ -55,6 +57,12 @@ export interface RunResult {
 
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
+/** How long reading may hold the thread before letting the panel draw and a
+ *  Stop press land. */
+const YIELD_MS = 16;
+
+const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
 export async function run(opts: RunOptions, deps: EngineDeps): Promise<RunResult> {
   const frames = captureOrder(opts.ids, deps.timeOf, deps.nameOf);
   const keyIds = frames.filter(deps.isKeyframe);
@@ -62,7 +70,12 @@ export async function run(opts: RunOptions, deps: EngineDeps): Promise<RunResult
   if (keyIds.length < 2) return { ...result, error: "Mark two or more keyframes in the selection." };
 
   const looks = new Map<string, Look>();
+  let since = Date.now();
   for (const [done, id] of frames.entries()) {
+    if (Date.now() - since >= YIELD_MS) {
+      await nextTask();
+      since = Date.now();
+    }
     if (opts.signal?.aborted) return { ...result, cancelled: true };
     try {
       looks.set(id, await deps.getLook(id));
@@ -72,6 +85,7 @@ export async function run(opts: RunOptions, deps: EngineDeps): Promise<RunResult
     }
     opts.onProgress?.(done + 1, frames.length);
   }
+  await nextTask();
   if (opts.signal?.aborted) return { ...result, cancelled: true };
 
   const keyframes: Keyframe[] = frames.flatMap((id, index) => (deps.isKeyframe(id) ? [{ index, look: looks.get(id)! }] : []));
@@ -79,7 +93,7 @@ export async function run(opts: RunOptions, deps: EngineDeps): Promise<RunResult
   if (opts.evenSettings) {
     const steps = stepCorrections(cameraStops(frames.map(deps.exposureOf)));
     const atKeyframes = keyframes.map((kf) => ({ index: kf.index, look: { params: { exposure: steps.corrections[kf.index] }, paramBag: {} } }));
-    correction = (index) => steps.corrections[index] - (blendAt(atKeyframes, index, opts.curve, deps.rules).params.exposure as number);
+    correction = (index) => steps.corrections[index] - (blendAt(atKeyframes, index, opts.curve, deps.rules).params.exposure ?? 0);
     result.steps = steps.steps;
     result.unread = steps.unread;
   }
@@ -88,10 +102,13 @@ export async function run(opts: RunOptions, deps: EngineDeps): Promise<RunResult
     const own = looks.get(id);
     if (deps.isKeyframe(id) || !own) return [];
     const blend = blendAt(keyframes, index, opts.curve, deps.rules, own.paramBag);
-    const params = blend.params as Partial<DevelopParams>;
+    const params = blend.params;
     if (opts.evenSettings && typeof params.exposure === "number") params.exposure += correction(index);
     return [{ photoId: id, params, paramBag: blend.paramBag }];
   });
-  if (patches.length > 0) result.changed = await deps.commit(patches, opts.label);
+  if (patches.length > 0) {
+    opts.onWriting?.();
+    result.changed = await deps.commit(patches, opts.label);
+  }
   return result;
 }

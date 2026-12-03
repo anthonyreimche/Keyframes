@@ -128,6 +128,15 @@ describe("a run", () => {
     expect(rig.commits).toHaveLength(0);
     expect(session.store.getState()).toMatchObject({ busy: false, status: "Stopped. Nothing was changed." });
   });
+
+  it("writes nothing when stopped after the last look is read, before the commit", async () => {
+    const { rig, session } = setup(timelapse());
+    const running = session.run();
+    setTimeout(() => session.stop(), 0);
+    await running;
+    expect(rig.commits).toHaveLength(0);
+    expect(session.store.getState().status).toBe("Stopped. Nothing was changed.");
+  });
 });
 
 describe("evening out setting changes", () => {
@@ -200,13 +209,15 @@ describe("the panel", () => {
 
   it("counts the keyframes in the selection and offers to blend the rest", () => {
     show();
-    expect(screen.getByText("2 keyframes in 6 selected")).toBeTruthy();
+    const count = screen.getByText("2 keyframes in 6 selected");
+    expect(count.getAttribute("data-tone")).toBe("muted");
+    expect(count.getAttribute("title")).toBe("Mark keyframes from the grid's menu");
     expect(screen.getByRole("button", { name: "Blend 4 frames" })).toBeTruthy();
   });
 
   it("asks for keyframes until the selection holds two", () => {
     const { marks } = show(["f1"]);
-    const button = screen.getByRole("button", { name: "Mark two or more keyframes in the selection" }) as HTMLButtonElement;
+    const button = screen.getByRole("button", { name: "Mark two or more keyframes" }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     act(() => marks.toggle(["f4"]));
     expect(screen.getByRole("button", { name: "Blend 4 frames" })).toBeTruthy();
@@ -218,6 +229,12 @@ describe("the panel", () => {
     expect(session.store.getState().evenSettings).toBe(true);
   });
 
+  it("explains evening out on the switch itself", () => {
+    show();
+    const toggle = screen.getByRole("checkbox", { name: "Even out setting changes" }).closest("label")!;
+    expect(toggle.getAttribute("title")).toMatch(/^Smooth the jumps in brightness/);
+  });
+
   it("switches between Smooth and Linear", () => {
     const { session } = show();
     expect(screen.getByRole("radio", { name: "Smooth" }).getAttribute("aria-checked")).toBe("true");
@@ -226,14 +243,71 @@ describe("the panel", () => {
   });
 
   it("runs, shows progress with Stop, then the summary", async () => {
-    const { rig } = show();
+    const { rig, session } = show();
     const release = rig.hold();
     fireEvent.click(screen.getByRole("button", { name: "Blend 4 frames" }));
     expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
     await act(async () => {
       release();
-      await new Promise((r) => setTimeout(r, 0));
+      while (session.store.getState().busy) await new Promise((r) => setTimeout(r, 0));
     });
-    expect(screen.getByText("Blended 4 frames between 2 keyframes.")).toBeTruthy();
+    const summary = screen.getByRole("status");
+    expect(summary.textContent).toBe("Blended 4 frames between 2 keyframes.");
+    expect(summary.getAttribute("data-tone")).toBe("muted");
+  });
+  it("can't be stopped once it is writing, and says so", async () => {
+    const { rig } = show();
+    const release = rig.holdCommit();
+    fireEvent.click(screen.getByRole("button", { name: "Blend 4 frames" }));
+    await act(async () => {
+      while (rig.commits.length === 0) await new Promise((r) => setTimeout(r, 0));
+    });
+    const stop = screen.getByRole("button", { name: "Stop" }) as HTMLButtonElement;
+    expect(stop.disabled).toBe(true);
+    expect(stop.getAttribute("title")).toBe("Writing the blends. This can't be stopped");
+    await act(async () => {
+      release();
+      while (screen.queryByRole("status") === null) await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(screen.getByRole("status").textContent).toBe("Blended 4 frames between 2 keyframes.");
+  });
+
+  it("offers Stop while it reads", async () => {
+    const { rig, session } = show();
+    const release = rig.hold();
+    fireEvent.click(screen.getByRole("button", { name: "Blend 4 frames" }));
+    const stop = screen.getByRole("button", { name: "Stop" }) as HTMLButtonElement;
+    expect(stop.disabled).toBe(false);
+    expect(stop.getAttribute("title")).toBe("Stop and change nothing");
+    await act(async () => {
+      release();
+      while (session.store.getState().busy) await new Promise((r) => setTimeout(r, 0));
+    });
+  });
+
+  it("drops the summary when the selection changes", async () => {
+    const { rig, session } = show();
+    await act(() => session.run());
+    expect(screen.getByRole("status")).toBeTruthy();
+    act(() => rig.select(["f1", "f2", "f3", "f4", "f5"]));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("drops the list of unread frames when the selection changes", async () => {
+    const ctx = setup(timelapse({ f3: { unreadable: "the file is gone" } }));
+    render(<KeyframesPanel session={ctx.session} marks={ctx.marks} />);
+    await act(() => ctx.session.run());
+    expect(screen.getByText("f3.NEF: the file is gone")).toBeTruthy();
+    act(() => ctx.rig.select(["f1", "f2"]));
+    expect(screen.queryByText("f3.NEF: the file is gone")).toBeNull();
+  });
+
+  it("lists the frames it couldn't read under the summary", async () => {
+    const ctx = setup(timelapse({ f3: { unreadable: "the file is gone" } }));
+    render(<KeyframesPanel session={ctx.session} marks={ctx.marks} />);
+    await act(() => ctx.session.run());
+    const failure = screen.getByText("f3.NEF: the file is gone");
+    expect(failure.getAttribute("data-tone")).toBe("muted");
+    expect(failure.closest("li")).toBeTruthy();
   });
 });
