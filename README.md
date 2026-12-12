@@ -29,6 +29,10 @@ At least the first and last frames must be keyframes. Mark them and leave them a
 
 **Stop** cancels a run while it reads the frames and changes nothing. Once the blends are being written it can't be stopped; undo each frame's step instead. A frame that can't be read is listed by name and left as it is. If a keyframe can't be read, nothing is changed.
 
+## Languages
+
+From 1.1.0, on Safelight 3.2.11 or newer, the panel, the keyframe badge, the grid menu item, the shortcut and the run's summary follow Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text; `locales/en.json` holds only the English plural forms. Each frame's undo step keeps its English name, because it is saved with the edit.
+
 ## Install and develop
 
 ```bash

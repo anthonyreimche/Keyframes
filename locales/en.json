@@ -1,0 +1,22 @@
+{
+  "{count} keyframes in {selected} selected": {
+    "one": "{count} keyframe in {selected} selected",
+    "other": "{count} keyframes in {selected} selected"
+  },
+  "Blend {count} frames": {
+    "one": "Blend {count} frame",
+    "other": "Blend {count} frames"
+  },
+  "Blended {count} frames between {keyframes} keyframes.": {
+    "one": "Blended {count} frame between {keyframes} keyframes.",
+    "other": "Blended {count} frames between {keyframes} keyframes."
+  },
+  "Evened out {count} setting changes.": {
+    "one": "Evened out {count} setting change.",
+    "other": "Evened out {count} setting changes."
+  },
+  "{count} frames had no exposure settings.": {
+    "one": "{count} frame had no exposure settings.",
+    "other": "{count} frames had no exposure settings."
+  }
+}

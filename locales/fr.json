@@ -1,0 +1,49 @@
+{
+  "Keyframes": "Images clés",
+  "Keyframe": "Image clé",
+  "Toggle keyframe": "Marquer ou démarquer comme image clé",
+  "Mark as keyframe": "Marquer comme image clé",
+  "Unmark keyframe": "Retirer la marque d'image clé",
+  "Smooth": "Lisse",
+  "Linear": "Linéaire",
+  "Ease through each keyframe without overshooting it": "Passe en douceur par chaque image clé sans la dépasser",
+  "Change at an even rate from one keyframe to the next": "Varie à un rythme constant d'une image clé à la suivante",
+  "Even out setting changes": "Lisser les changements de réglages",
+  "Smooth the jumps in brightness where the camera's shutter, aperture or ISO was changed during the sequence (a holy-grail time-lapse)": "Adoucit les sauts de luminosité là où la vitesse d'obturation, l'ouverture ou l'ISO de l'appareil ont été modifiés pendant la séquence (time-lapse « holy grail »)",
+  "Mark keyframes from the grid's menu": "Marquez les images clés depuis le menu de la grille",
+  "{count} keyframes in {selected} selected": {
+    "one": "{count} image clé sur {selected} sélectionnées",
+    "other": "{count} images clés sur {selected} sélectionnées"
+  },
+  "Writing the blends. This can't be stopped": "Écriture des fondus. Impossible d'arrêter",
+  "Stop and change nothing": "Arrêter sans rien modifier",
+  "Stop": "Arrêter",
+  "Frames in capture order take a blend of the keyframes either side, one undoable step each. Keyframes stay as they are": "Dans l'ordre de prise de vue, chaque image reçoit un fondu des images clés qui l'encadrent, en une étape annulable chacune. Les images clés restent inchangées",
+  "Blend {count} frames": {
+    "one": "Appliquer le fondu à {count} image",
+    "other": "Appliquer le fondu à {count} images"
+  },
+  "Mark two or more keyframes": "Marquez au moins deux images clés",
+  "{filename}: {reason}": "{filename} : {reason}",
+  "Couldn't read keyframe {filename}: {reason}. Nothing was changed.": "Impossible de lire l'image clé {filename} : {reason}. Rien n'a été modifié.",
+  "Mark two or more keyframes in the selection.": "Marquez au moins deux images clés dans la sélection.",
+  "Stopped. Nothing was changed.": "Arrêté. Rien n'a été modifié.",
+  "Every frame already has its keyframes' blend.": "Chaque image a déjà le fondu de ses images clés.",
+  "Blended {count} frames between {keyframes} keyframes.": {
+    "one": "Fondu appliqué à {count} image entre {keyframes} images clés.",
+    "other": "Fondu appliqué à {count} images entre {keyframes} images clés."
+  },
+  "Evened out {count} setting changes.": {
+    "one": "{count} changement de réglage lissé.",
+    "other": "{count} changements de réglages lissés."
+  },
+  "{count} frames had no exposure settings.": {
+    "one": "{count} image n'avait pas de réglages d'exposition.",
+    "other": "{count} images n'avaient pas de réglages d'exposition."
+  },
+  "{count} couldn't be read.": {
+    "one": "{count} n'a pas pu être lue.",
+    "other": "{count} n'ont pas pu être lues."
+  },
+  "The run failed: {reason}": "L'exécution a échoué : {reason}"
+}

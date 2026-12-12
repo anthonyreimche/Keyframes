@@ -34,19 +34,24 @@ export interface Session {
   setEvenSettings(on: boolean): void;
 }
 
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+type Translate = SafelightAPI["i18n"]["t"];
 
-function summary(res: RunResult): string {
-  if (res.error) return res.error;
-  if (res.cancelled) return "Stopped. Nothing was changed.";
+/** The run's outcome in the language in use as it ends: one message a sentence. */
+function summary(res: RunResult, t: Translate): string {
+  if (res.error) {
+    return "unreadKeyframe" in res.error
+      ? t("Couldn't read keyframe {filename}: {reason}. Nothing was changed.", { ...res.error.unreadKeyframe })
+      : t("Mark two or more keyframes in the selection.");
+  }
+  if (res.cancelled) return t("Stopped. Nothing was changed.");
   const parts = [
     res.changed === 0
-      ? "Every frame already has its keyframes' blend."
-      : `Blended ${plural(res.changed, "frame")} between ${plural(res.keyframes, "keyframe")}.`,
+      ? t("Every frame already has its keyframes' blend.")
+      : t("Blended {count} frames between {keyframes} keyframes.", { count: res.changed, keyframes: res.keyframes }),
   ];
-  if (res.steps) parts.push(`Evened out ${plural(res.steps, "setting change")}.`);
-  if (res.unread) parts.push(`${plural(res.unread, "frame")} had no exposure settings.`);
-  if (res.failures.length) parts.push(`${res.failures.length} couldn't be read.`);
+  if (res.steps) parts.push(t("Evened out {count} setting changes.", { count: res.steps }));
+  if (res.unread) parts.push(t("{count} frames had no exposure settings.", { count: res.unread }));
+  if (res.failures.length) parts.push(t("{count} couldn't be read.", { count: res.failures.length }));
   return parts.join(" ");
 }
 
@@ -102,9 +107,9 @@ export function createSession(api: SafelightAPI, marks: Marks): Session {
           },
           deps,
         );
-        store.setState({ status: summary(res), failures: res.failures });
+        store.setState({ status: summary(res, api.i18n.t), failures: res.failures });
       } catch (error) {
-        store.setState({ status: `The run failed: ${error instanceof Error ? error.message : String(error)}` });
+        store.setState({ status: api.i18n.t("The run failed: {reason}", { reason: error instanceof Error ? error.message : String(error) }) });
       } finally {
         abort = null;
         store.setState({ busy: false, writing: false, progress: null });

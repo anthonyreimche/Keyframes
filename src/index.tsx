@@ -24,9 +24,10 @@ export function activate(host: SafelightAPI): void {
 
   function KeyframeBadge({ photo }: ThumbnailBadgeProps) {
     const marked = current.store((s) => s.ids.has(photo.id));
+    const t = host.i18n.useT();
     if (!marked) return null;
     const { ThumbnailBadge } = host.components;
-    return <ThumbnailBadge title="Keyframe">◆</ThumbnailBadge>;
+    return <ThumbnailBadge title={t("Keyframe")}>◆</ThumbnailBadge>;
   }
 
   host.registerPanel({
@@ -38,7 +39,7 @@ export function activate(host: SafelightAPI): void {
   host.registerThumbnailBadge({ id: BADGE_ID, component: KeyframeBadge, order: 125 });
   host.registerGridMenuItem({
     id: MENU_ID,
-    label: (ids) => (ids.length > 0 && ids.every((id) => current.has(id)) ? "Unmark keyframe" : "Mark as keyframe"),
+    label: (ids) => host.i18n.t(ids.length > 0 && ids.every((id) => current.has(id)) ? "Unmark keyframe" : "Mark as keyframe"),
     order: 220,
     enabled: (ids) => ids.length > 0,
     onClick: (ids) => current.toggle(ids),

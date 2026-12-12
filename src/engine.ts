@@ -51,8 +51,8 @@ export interface RunResult {
   unread: number;
   failures: Failure[];
   cancelled: boolean;
-  /** Why nothing ran. */
-  error?: string;
+  /** Why nothing ran: fewer than two keyframes, or a keyframe that couldn't be read. */
+  error?: { tooFewKeyframes: true } | { unreadKeyframe: Failure };
 }
 
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -67,7 +67,7 @@ export async function run(opts: RunOptions, deps: EngineDeps): Promise<RunResult
   const frames = captureOrder(opts.ids, deps.timeOf, deps.nameOf);
   const keyIds = frames.filter(deps.isKeyframe);
   const result: RunResult = { changed: 0, keyframes: keyIds.length, steps: 0, unread: 0, failures: [], cancelled: false };
-  if (keyIds.length < 2) return { ...result, error: "Mark two or more keyframes in the selection." };
+  if (keyIds.length < 2) return { ...result, error: { tooFewKeyframes: true } };
 
   const looks = new Map<string, Look>();
   let since = Date.now();
@@ -80,7 +80,7 @@ export async function run(opts: RunOptions, deps: EngineDeps): Promise<RunResult
     try {
       looks.set(id, await deps.getLook(id));
     } catch (error) {
-      if (deps.isKeyframe(id)) return { ...result, error: `Couldn't read keyframe ${deps.nameOf(id)}: ${reasonOf(error)}. Nothing was changed.` };
+      if (deps.isKeyframe(id)) return { ...result, error: { unreadKeyframe: { filename: deps.nameOf(id), reason: reasonOf(error) } } };
       result.failures.push({ filename: deps.nameOf(id), reason: reasonOf(error) });
     }
     opts.onProgress?.(done + 1, frames.length);

@@ -35,123 +35,129 @@ function a(e) {
 }
 //#endregion
 //#region src/Panel.tsx
-var o = (e, t) => `${e} ${t}${e === 1 ? "" : "s"}`, s = (e, t) => e.size === t.size && [...e].every((e) => t.has(e));
-function c({ session: e, marks: t }) {
-	let n = i.ui, { curve: a, evenSettings: c, busy: l, writing: u, progress: d, status: f, failures: p, statusFor: m } = e.store((e) => e), h = i.stores.useCatalogStore((e) => e.selectedIds), g = t.store((e) => e.ids), _ = [...h].filter((e) => g.has(e)).length, v = h.size - _, y = _ >= 2, b = l || s(m, h);
+var o = (e, t) => e.size === t.size && [...e].every((e) => t.has(e));
+function s({ session: e, marks: t }) {
+	let n = i.ui, a = i.i18n.useT(), { curve: s, evenSettings: c, busy: l, writing: u, progress: d, status: f, failures: p, statusFor: m } = e.store((e) => e), h = i.stores.useCatalogStore((e) => e.selectedIds), g = t.store((e) => e.ids), _ = [...h].filter((e) => g.has(e)).length, v = h.size - _, y = _ >= 2, b = l || o(m, h);
 	return /* @__PURE__ */ r.createElement(n.Stack, {
 		gap: 8,
 		style: { padding: 12 }
 	}, /* @__PURE__ */ r.createElement(n.SegmentedControl, {
-		value: a,
+		value: s,
 		onChange: (t) => e.setCurve(t === "linear" ? "linear" : "smooth"),
 		options: [{
 			value: "smooth",
-			label: "Smooth",
-			title: "Ease through each keyframe without overshooting it"
+			label: a("Smooth"),
+			title: a("Ease through each keyframe without overshooting it")
 		}, {
 			value: "linear",
-			label: "Linear",
-			title: "Change at an even rate from one keyframe to the next"
+			label: a("Linear"),
+			title: a("Change at an even rate from one keyframe to the next")
 		}]
 	}), /* @__PURE__ */ r.createElement(n.Toggle, {
 		checked: c,
 		onChange: e.setEvenSettings,
-		label: "Even out setting changes",
-		ariaLabel: "Even out setting changes",
-		title: "Smooth the jumps in brightness where the camera's shutter, aperture or ISO was changed during the sequence (a holy-grail time-lapse)"
+		label: a("Even out setting changes"),
+		ariaLabel: a("Even out setting changes"),
+		title: a("Smooth the jumps in brightness where the camera's shutter, aperture or ISO was changed during the sequence (a holy-grail time-lapse)")
 	}), /* @__PURE__ */ r.createElement(n.Text, {
 		tone: "muted",
-		title: "Mark keyframes from the grid's menu"
-	}, o(_, "keyframe"), " in ", h.size, " selected"), l ? /* @__PURE__ */ r.createElement(n.Row, { gap: 8 }, /* @__PURE__ */ r.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ r.createElement(n.ProgressBar, { value: d ? d.done / Math.max(1, d.total) : 0 })), /* @__PURE__ */ r.createElement(n.Button, {
+		title: a("Mark keyframes from the grid's menu")
+	}, a("{count} keyframes in {selected} selected", {
+		count: _,
+		selected: h.size
+	})), l ? /* @__PURE__ */ r.createElement(n.Row, { gap: 8 }, /* @__PURE__ */ r.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ r.createElement(n.ProgressBar, { value: d ? d.done / Math.max(1, d.total) : 0 })), /* @__PURE__ */ r.createElement(n.Button, {
 		size: "sm",
 		disabled: u,
 		onClick: e.stop,
-		title: u ? "Writing the blends. This can't be stopped" : "Stop and change nothing"
-	}, "Stop")) : /* @__PURE__ */ r.createElement(n.Button, {
+		title: a(u ? "Writing the blends. This can't be stopped" : "Stop and change nothing")
+	}, a("Stop"))) : /* @__PURE__ */ r.createElement(n.Button, {
 		full: !0,
 		variant: "primary",
 		disabled: !y || v === 0,
 		onClick: () => void e.run(),
-		title: "Frames in capture order take a blend of the keyframes either side, one undoable step each. Keyframes stay as they are"
-	}, y ? `Blend ${o(v, "frame")}` : "Mark two or more keyframes"), b && f && /* @__PURE__ */ r.createElement(n.Text, {
+		title: a("Frames in capture order take a blend of the keyframes either side, one undoable step each. Keyframes stay as they are")
+	}, y ? a("Blend {count} frames", { count: v }) : a("Mark two or more keyframes")), b && f && /* @__PURE__ */ r.createElement(n.Text, {
 		tone: "muted",
 		role: "status"
 	}, f), b && p.length > 0 && /* @__PURE__ */ r.createElement("ul", { style: {
 		margin: 0,
 		paddingLeft: 16,
 		color: n.tokens.textMuted
-	} }, p.map((e, t) => /* @__PURE__ */ r.createElement("li", { key: t }, /* @__PURE__ */ r.createElement(n.Text, { tone: "muted" }, e.filename, ": ", e.reason)))));
+	} }, p.map((e, t) => /* @__PURE__ */ r.createElement("li", { key: t }, /* @__PURE__ */ r.createElement(n.Text, { tone: "muted" }, a("{filename}: {reason}", {
+		filename: e.filename,
+		reason: e.reason
+	}))))));
 }
 //#endregion
 //#region src/blend.ts
-var l = /* @__PURE__ */ new Set([
+var c = /* @__PURE__ */ new Set([
 	"float",
 	"vec2",
 	"vec3",
 	"vec4",
 	"mat3",
 	"mat4"
-]), u = 16;
-function d(e) {
-	if (!l.has(e.glslType) || e.glslType === "float" && !e.length && !e.range) return !1;
+]), l = 16;
+function u(e) {
+	if (!c.has(e.glslType) || e.glslType === "float" && !e.length && !e.range) return !1;
 	let t = e.range?.step ?? 0;
-	return !(t >= 1 && e.range && (e.range.max - e.range.min) / t <= u);
+	return !(t >= 1 && e.range && (e.range.max - e.range.min) / t <= l);
 }
-var f = (e) => (String(e).split(".")[1] ?? "").length;
-function p(e, t, n) {
-	if (Array.isArray(e)) return e.map((e) => p(e, t, n));
-	if (!g(e)) return e;
+var d = (e) => (String(e).split(".")[1] ?? "").length;
+function f(e, t, n) {
+	if (Array.isArray(e)) return e.map((e) => f(e, t, n));
+	if (!h(e)) return e;
 	let r = t + Math.round((e - t) / n) * n;
-	return Number(r.toFixed(Math.max(f(t), f(n))));
+	return Number(r.toFixed(Math.max(d(t), d(n))));
 }
-function m(e) {
+function p(e) {
 	return {
 		bagRule(t) {
 			let n = e(t);
-			return !n || n.computed ? "own" : d(n) ? "blend" : "hold";
+			return !n || n.computed ? "own" : u(n) ? "blend" : "hold";
 		},
 		defaultOf: (t) => e(t)?.default,
 		holdsNested(t) {
 			let n = e(t);
-			return n !== void 0 && (n.computed || !d(n));
+			return n !== void 0 && (n.computed || !u(n));
 		},
 		snap(t, n) {
 			let r = e(t)?.range;
-			return r?.step && r.step > 0 ? p(n, r.min, r.step) : n;
+			return r?.step && r.step > 0 ? f(n, r.min, r.step) : n;
 		}
 	};
 }
-var h = (e) => typeof e == "object" && !!e && !Array.isArray(e), g = (e) => typeof e == "number" && Number.isFinite(e), _ = (e) => h(e) && typeof e.id == "string" ? e.id : void 0;
-function v(e, t, n, r) {
+var m = (e) => typeof e == "object" && !!e && !Array.isArray(e), h = (e) => typeof e == "number" && Number.isFinite(e), g = (e) => m(e) && typeof e.id == "string" ? e.id : void 0;
+function _(e, t, n, r) {
 	if (e * n <= 0) return 0;
 	let i = 2 * r + t, a = r + 2 * t;
 	return (i + a) / (i / e + a / n);
 }
-function y(e, t, n, r, i) {
+function v(e, t, n, r, i) {
 	if (e === t) return e;
 	let { t: a } = i;
 	if (i.curve === "linear") return e + (t - e) * a;
-	let o = i.xB - i.xA, s = (t - e) / o, c = i.xPrev !== null && g(n) ? v((e - n) / (i.xA - i.xPrev), i.xA - i.xPrev, s, o) : 0, l = i.xNext !== null && g(r) ? v(s, o, (r - t) / (i.xNext - i.xB), i.xNext - i.xB) : 0, u = a * a, d = u * a;
+	let o = i.xB - i.xA, s = (t - e) / o, c = i.xPrev !== null && h(n) ? _((e - n) / (i.xA - i.xPrev), i.xA - i.xPrev, s, o) : 0, l = i.xNext !== null && h(r) ? _(s, o, (r - t) / (i.xNext - i.xB), i.xNext - i.xB) : 0, u = a * a, d = u * a;
 	return (2 * d - 3 * u + 1) * e + (d - 2 * u + a) * o * c + (-2 * d + 3 * u) * t + (d - u) * o * l;
 }
-function b(e, t, n, r) {
-	if (Array.isArray(e)) return r ? e.find((e) => _(e) === _(t[n])) : e.length === t.length ? e[n] : void 0;
+function y(e, t, n, r) {
+	if (Array.isArray(e)) return r ? e.find((e) => g(e) === g(t[n])) : e.length === t.length ? e[n] : void 0;
 }
-function x(e, t, n, r, i, a) {
-	if (g(e) && g(t)) return y(e, t, n, r, i);
+function b(e, t, n, r, i, a) {
+	if (h(e) && h(t)) return v(e, t, n, r, i);
 	if (Array.isArray(e) && Array.isArray(t)) {
 		if (e.length !== t.length) return e;
-		let o = e.length > 0 && e.every((e) => _(e) !== void 0);
-		return o && e.some((e, n) => _(e) !== _(t[n])) ? e : e.map((s, c) => x(s, t[c], b(n, e, c, o), b(r, e, c, o), i, a));
+		let o = e.length > 0 && e.every((e) => g(e) !== void 0);
+		return o && e.some((e, n) => g(e) !== g(t[n])) ? e : e.map((s, c) => b(s, t[c], y(n, e, c, o), y(r, e, c, o), i, a));
 	}
-	if (h(e) && h(t)) {
+	if (m(e) && m(t)) {
 		let o = {};
-		for (let [s, c] of Object.entries(e)) o[s] = s in t && !a.holdsNested(s) ? a.snap(s, x(c, t[s], h(n) ? n[s] : void 0, h(r) ? r[s] : void 0, i, a)) : c;
+		for (let [s, c] of Object.entries(e)) o[s] = s in t && !a.holdsNested(s) ? a.snap(s, b(c, t[s], m(n) ? n[s] : void 0, m(r) ? r[s] : void 0, i, a)) : c;
 		return o;
 	}
 	return e;
 }
-function S(e, t, n, r, i = {}) {
+function x(e, t, n, r, i = {}) {
 	let a = Math.max(0, e.findIndex((n, r) => r === e.length - 1 || e[r + 1].index > t)), o = e[a], s = e[Math.min(a + 1, e.length - 1)], c = e[a - 1], l = e[a + 2], u = s.index === o.index ? 0 : Math.min(1, Math.max(0, (t - o.index) / (s.index - o.index))), d = {
 		xPrev: c?.index ?? null,
 		xA: o.index,
@@ -159,14 +165,14 @@ function S(e, t, n, r, i = {}) {
 		xNext: l?.index ?? null,
 		t: u,
 		curve: n
-	}, f = x(o.look.params, s.look.params, c?.look.params, l?.look.params, d, r);
+	}, f = b(o.look.params, s.look.params, c?.look.params, l?.look.params, d, r);
 	delete f.processVersion;
 	let p = /* @__PURE__ */ new Set([...e.flatMap((e) => Object.keys(e.look.paramBag)), ...Object.keys(i)]), m = {};
 	for (let e of p) {
 		let t = r.bagRule(e);
 		if (t === "own") continue;
 		let n = (t) => t ? t.look.paramBag[e] ?? r.defaultOf(e) : void 0;
-		m[e] = t === "hold" ? n(o) : r.snap(e, x(n(o), n(s), n(c), n(l), d, r));
+		m[e] = t === "hold" ? n(o) : r.snap(e, b(n(o), n(s), n(c), n(l), d, r));
 	}
 	return {
 		params: f,
@@ -175,22 +181,22 @@ function S(e, t, n, r, i = {}) {
 }
 //#endregion
 //#region src/holy-grail.ts
-var C = .05, w = (e) => typeof e == "number" && Number.isFinite(e) && e > 0;
-function T(e) {
-	let t = e.some((e) => w(e.iso)), n = e.some((e) => w(e.aperture));
+var S = .05, C = (e) => typeof e == "number" && Number.isFinite(e) && e > 0;
+function w(e) {
+	let t = e.some((e) => C(e.iso)), n = e.some((e) => C(e.aperture));
 	return e.map((e) => {
-		if (!w(e.seconds) || t && !w(e.iso) || n && !w(e.aperture)) return null;
+		if (!C(e.seconds) || t && !C(e.iso) || n && !C(e.aperture)) return null;
 		let r = Math.log2(e.seconds);
 		return t && (r += Math.log2(e.iso)), n && (r -= 2 * Math.log2(e.aperture)), r;
 	});
 }
-function E(e) {
+function T(e) {
 	let t = [], n = null, r = () => n && t.push({
 		middle: (n.first + n.last) / 2,
 		stops: n.stops
 	});
 	e.forEach((e, t) => {
-		e !== null && (n && Math.abs(e - n.stops) <= C ? n.last = t : (r(), n = {
+		e !== null && (n && Math.abs(e - n.stops) <= S ? n.last = t : (r(), n = {
 			first: t,
 			last: t,
 			stops: e
@@ -211,22 +217,22 @@ function E(e) {
 }
 //#endregion
 //#region src/order.ts
-var D = new Intl.Collator(void 0, {
+var E = new Intl.Collator(void 0, {
 	numeric: !0,
 	sensitivity: "base"
 });
-function O(e, t, n) {
+function D(e, t, n) {
 	return e.map((e) => ({
 		item: e,
 		time: t(e) ?? Infinity,
 		name: n(e)
-	})).sort((e, t) => (e.time === t.time ? 0 : e.time - t.time) || D.compare(e.name, t.name)).map(({ item: e }) => e);
+	})).sort((e, t) => (e.time === t.time ? 0 : e.time - t.time) || E.compare(e.name, t.name)).map(({ item: e }) => e);
 }
 //#endregion
 //#region src/engine.ts
-var k = (e) => e instanceof Error ? e.message : String(e), A = 16, j = () => new Promise((e) => setTimeout(e, 0));
-async function M(e, t) {
-	let n = O(e.ids, t.timeOf, t.nameOf), r = n.filter(t.isKeyframe), i = {
+var O = (e) => e instanceof Error ? e.message : String(e), k = 16, A = () => new Promise((e) => setTimeout(e, 0));
+async function j(e, t) {
+	let n = D(e.ids, t.timeOf, t.nameOf), r = n.filter(t.isKeyframe), i = {
 		changed: 0,
 		keyframes: r.length,
 		steps: 0,
@@ -236,11 +242,11 @@ async function M(e, t) {
 	};
 	if (r.length < 2) return {
 		...i,
-		error: "Mark two or more keyframes in the selection."
+		error: { tooFewKeyframes: !0 }
 	};
 	let a = /* @__PURE__ */ new Map(), o = Date.now();
 	for (let [r, s] of n.entries()) {
-		if (Date.now() - o >= A && (await j(), o = Date.now()), e.signal?.aborted) return {
+		if (Date.now() - o >= k && (await A(), o = Date.now()), e.signal?.aborted) return {
 			...i,
 			cancelled: !0
 		};
@@ -249,16 +255,19 @@ async function M(e, t) {
 		} catch (e) {
 			if (t.isKeyframe(s)) return {
 				...i,
-				error: `Couldn't read keyframe ${t.nameOf(s)}: ${k(e)}. Nothing was changed.`
+				error: { unreadKeyframe: {
+					filename: t.nameOf(s),
+					reason: O(e)
+				} }
 			};
 			i.failures.push({
 				filename: t.nameOf(s),
-				reason: k(e)
+				reason: O(e)
 			});
 		}
 		e.onProgress?.(r + 1, n.length);
 	}
-	if (await j(), e.signal?.aborted) return {
+	if (await A(), e.signal?.aborted) return {
 		...i,
 		cancelled: !0
 	};
@@ -267,19 +276,19 @@ async function M(e, t) {
 		look: a.get(e)
 	}] : []), c = (e) => 0;
 	if (e.evenSettings) {
-		let r = E(T(n.map(t.exposureOf))), a = s.map((e) => ({
+		let r = T(w(n.map(t.exposureOf))), a = s.map((e) => ({
 			index: e.index,
 			look: {
 				params: { exposure: r.corrections[e.index] },
 				paramBag: {}
 			}
 		}));
-		c = (n) => r.corrections[n] - (S(a, n, e.curve, t.rules).params.exposure ?? 0), i.steps = r.steps, i.unread = r.unread;
+		c = (n) => r.corrections[n] - (x(a, n, e.curve, t.rules).params.exposure ?? 0), i.steps = r.steps, i.unread = r.unread;
 	}
 	let l = n.flatMap((n, r) => {
 		let i = a.get(n);
 		if (t.isKeyframe(n) || !i) return [];
-		let o = S(s, r, e.curve, t.rules, i.paramBag), l = o.params;
+		let o = x(s, r, e.curve, t.rules, i.paramBag), l = o.params;
 		return e.evenSettings && typeof l.exposure == "number" && (l.exposure += c(r)), [{
 			photoId: n,
 			params: l,
@@ -290,14 +299,17 @@ async function M(e, t) {
 }
 //#endregion
 //#region src/session.ts
-var N = "keyframes", P = "Blend keyframes", F = (e, t) => `${e} ${t}${e === 1 ? "" : "s"}`;
-function I(e) {
-	if (e.error) return e.error;
-	if (e.cancelled) return "Stopped. Nothing was changed.";
-	let t = [e.changed === 0 ? "Every frame already has its keyframes' blend." : `Blended ${F(e.changed, "frame")} between ${F(e.keyframes, "keyframe")}.`];
-	return e.steps && t.push(`Evened out ${F(e.steps, "setting change")}.`), e.unread && t.push(`${F(e.unread, "frame")} had no exposure settings.`), e.failures.length && t.push(`${e.failures.length} couldn't be read.`), t.join(" ");
+var M = "keyframes", N = "Blend keyframes";
+function P(e, t) {
+	if (e.error) return "unreadKeyframe" in e.error ? t("Couldn't read keyframe {filename}: {reason}. Nothing was changed.", { ...e.error.unreadKeyframe }) : t("Mark two or more keyframes in the selection.");
+	if (e.cancelled) return t("Stopped. Nothing was changed.");
+	let n = [e.changed === 0 ? t("Every frame already has its keyframes' blend.") : t("Blended {count} frames between {keyframes} keyframes.", {
+		count: e.changed,
+		keyframes: e.keyframes
+	})];
+	return e.steps && n.push(t("Evened out {count} setting changes.", { count: e.steps })), e.unread && n.push(t("{count} frames had no exposure settings.", { count: e.unread })), e.failures.length && n.push(t("{count} couldn't be read.", { count: e.failures.length })), n.join(" ");
 }
-function L(e, t) {
+function F(e, t) {
 	let n = e.stores.useCatalogStore, r = e.stores.create()(() => ({
 		curve: e.settings.get("curve", "smooth") === "linear" ? "linear" : "smooth",
 		evenSettings: e.settings.get("evenSettings", !1) === !0,
@@ -324,27 +336,27 @@ function L(e, t) {
 				aperture: n?.aperture
 			};
 		},
-		rules: m((t) => e.params.get(t))
+		rules: p((t) => e.params.get(t))
 	};
 	return {
 		store: r,
 		async run() {
 			if (r.getState().busy) return;
 			i = new AbortController();
-			let e = [...n.getState().selectedIds];
+			let t = [...n.getState().selectedIds];
 			r.setState({
 				busy: !0,
 				progress: null,
 				status: "",
 				failures: [],
-				statusFor: new Set(e)
+				statusFor: new Set(t)
 			});
 			try {
-				let t = await M({
-					ids: e,
+				let n = await j({
+					ids: t,
 					curve: r.getState().curve,
 					evenSettings: r.getState().evenSettings,
-					label: P,
+					label: N,
 					signal: i.signal,
 					onProgress: (e, t) => r.setState({ progress: {
 						done: e,
@@ -353,11 +365,11 @@ function L(e, t) {
 					onWriting: () => r.setState({ writing: !0 })
 				}, o);
 				r.setState({
-					status: I(t),
-					failures: t.failures
+					status: P(n, e.i18n.t),
+					failures: n.failures
 				});
-			} catch (e) {
-				r.setState({ status: `The run failed: ${e instanceof Error ? e.message : String(e)}` });
+			} catch (t) {
+				r.setState({ status: e.i18n.t("The run failed: {reason}", { reason: t instanceof Error ? t.message : String(t) }) });
 			} finally {
 				i = null, r.setState({
 					busy: !1,
@@ -377,21 +389,22 @@ function L(e, t) {
 }
 //#endregion
 //#region src/index.tsx
-var R = `${N}.panel`, z = `${N}.badge`, B = `${N}.toggle`, V = `${N}.toggle-keyframe`, H = null;
-function U(e) {
+var I = `${M}.panel`, L = `${M}.badge`, R = `${M}.toggle`, z = `${M}.toggle-keyframe`, B = null;
+function V(e) {
 	a(e);
 	let t = n(e);
-	H = t;
-	let i = L(e, t);
+	B = t;
+	let i = F(e, t);
 	function o({ photo: n }) {
-		if (!t.store((e) => e.ids.has(n.id))) return null;
-		let { ThumbnailBadge: i } = e.components;
-		return /* @__PURE__ */ r.createElement(i, { title: "Keyframe" }, "◆");
+		let i = t.store((e) => e.ids.has(n.id)), a = e.i18n.useT();
+		if (!i) return null;
+		let { ThumbnailBadge: o } = e.components;
+		return /* @__PURE__ */ r.createElement(o, { title: a("Keyframe") }, "◆");
 	}
 	e.registerPanel({
-		id: R,
+		id: I,
 		title: "Keyframes",
-		component: () => /* @__PURE__ */ r.createElement(c, {
+		component: () => /* @__PURE__ */ r.createElement(s, {
 			session: i,
 			marks: t
 		}),
@@ -403,32 +416,32 @@ function U(e) {
 			height: 200
 		}
 	}), e.registerThumbnailBadge({
-		id: z,
+		id: L,
 		component: o,
 		order: 125
 	}), e.registerGridMenuItem({
-		id: B,
-		label: (e) => e.length > 0 && e.every((e) => t.has(e)) ? "Unmark keyframe" : "Mark as keyframe",
+		id: R,
+		label: (n) => e.i18n.t(n.length > 0 && n.every((e) => t.has(e)) ? "Unmark keyframe" : "Mark as keyframe"),
 		order: 220,
 		enabled: (e) => e.length > 0,
 		onClick: (e) => t.toggle(e)
 	}), e.registerKeybinding({
-		id: V,
+		id: z,
 		label: "Toggle keyframe",
 		category: "Library",
 		defaultCombo: "",
 		handler: () => t.toggle(e.catalog.targetIds())
 	}), e.registerCatalogHooks({
-		id: `${N}.marks`,
+		id: `${M}.marks`,
 		async onPhotoRemove({ photo: e }) {
 			t.forget(e.id);
 		}
 	});
 }
-function W() {
-	H?.dispose(), H = null;
+function H() {
+	B?.dispose(), B = null;
 }
 //#endregion
-export { z as BADGE_ID, V as KEYBINDING_ID, B as MENU_ID, R as PANEL_ID, U as activate, W as deactivate };
+export { L as BADGE_ID, z as KEYBINDING_ID, R as MENU_ID, I as PANEL_ID, V as activate, H as deactivate };
 
 //# sourceMappingURL=index.js.map

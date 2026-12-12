@@ -6,12 +6,11 @@ import type { Marks } from "./marks";
 import { api, React } from "./rt";
 import type { Session } from "./session";
 
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
-
 const sameIds = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size === b.size && [...a].every((id) => b.has(id));
 
 export function KeyframesPanel({ session, marks }: { session: Session; marks: Marks }) {
   const ui = api.ui;
+  const t = api.i18n.useT();
   const { curve, evenSettings, busy, writing, progress, status, failures, statusFor } = session.store((s) => s);
   const selectedIds = api.stores.useCatalogStore((s) => s.selectedIds);
   const keyIds = marks.store((s) => s.ids);
@@ -27,19 +26,21 @@ export function KeyframesPanel({ session, marks }: { session: Session; marks: Ma
         value={curve}
         onChange={(value) => session.setCurve(value === "linear" ? "linear" : "smooth")}
         options={[
-          { value: "smooth", label: "Smooth", title: "Ease through each keyframe without overshooting it" },
-          { value: "linear", label: "Linear", title: "Change at an even rate from one keyframe to the next" },
+          { value: "smooth", label: t("Smooth"), title: t("Ease through each keyframe without overshooting it") },
+          { value: "linear", label: t("Linear"), title: t("Change at an even rate from one keyframe to the next") },
         ]}
       />
       <ui.Toggle
         checked={evenSettings}
         onChange={session.setEvenSettings}
-        label="Even out setting changes"
-        ariaLabel="Even out setting changes"
-        title="Smooth the jumps in brightness where the camera's shutter, aperture or ISO was changed during the sequence (a holy-grail time-lapse)"
+        label={t("Even out setting changes")}
+        ariaLabel={t("Even out setting changes")}
+        title={t(
+          "Smooth the jumps in brightness where the camera's shutter, aperture or ISO was changed during the sequence (a holy-grail time-lapse)",
+        )}
       />
-      <ui.Text tone="muted" title="Mark keyframes from the grid's menu">
-        {plural(keyframes, "keyframe")} in {selectedIds.size} selected
+      <ui.Text tone="muted" title={t("Mark keyframes from the grid's menu")}>
+        {t("{count} keyframes in {selected} selected", { count: keyframes, selected: selectedIds.size })}
       </ui.Text>
       {busy ? (
         <ui.Row gap={8}>
@@ -50,9 +51,9 @@ export function KeyframesPanel({ session, marks }: { session: Session; marks: Ma
             size="sm"
             disabled={writing}
             onClick={session.stop}
-            title={writing ? "Writing the blends. This can't be stopped" : "Stop and change nothing"}
+            title={writing ? t("Writing the blends. This can't be stopped") : t("Stop and change nothing")}
           >
-            Stop
+            {t("Stop")}
           </ui.Button>
         </ui.Row>
       ) : (
@@ -61,9 +62,9 @@ export function KeyframesPanel({ session, marks }: { session: Session; marks: Ma
           variant="primary"
           disabled={!enough || frames === 0}
           onClick={() => void session.run()}
-          title="Frames in capture order take a blend of the keyframes either side, one undoable step each. Keyframes stay as they are"
+          title={t("Frames in capture order take a blend of the keyframes either side, one undoable step each. Keyframes stay as they are")}
         >
-          {enough ? `Blend ${plural(frames, "frame")}` : "Mark two or more keyframes"}
+          {enough ? t("Blend {count} frames", { count: frames }) : t("Mark two or more keyframes")}
         </ui.Button>
       )}
       {current && status && (
@@ -75,9 +76,7 @@ export function KeyframesPanel({ session, marks }: { session: Session; marks: Ma
         <ul style={{ margin: 0, paddingLeft: 16, color: ui.tokens.textMuted }}>
           {failures.map((f, i) => (
             <li key={i}>
-              <ui.Text tone="muted">
-                {f.filename}: {f.reason}
-              </ui.Text>
+              <ui.Text tone="muted">{t("{filename}: {reason}", { filename: f.filename, reason: f.reason })}</ui.Text>
             </li>
           ))}
         </ul>

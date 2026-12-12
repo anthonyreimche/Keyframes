@@ -1,0 +1,46 @@
+{
+  "Keyframes": "Keyframes",
+  "Keyframe": "Keyframe",
+  "Toggle keyframe": "Keyframe-Markierung umschalten",
+  "Mark as keyframe": "Als Keyframe markieren",
+  "Unmark keyframe": "Keyframe-Markierung entfernen",
+  "Smooth": "Weich",
+  "Linear": "Linear",
+  "Ease through each keyframe without overshooting it": "Durchläuft jeden Keyframe weich, ohne über ihn hinauszuschießen",
+  "Change at an even rate from one keyframe to the next": "Ändert sich gleichmäßig von einem Keyframe zum nächsten",
+  "Even out setting changes": "Einstellungswechsel ausgleichen",
+  "Smooth the jumps in brightness where the camera's shutter, aperture or ISO was changed during the sequence (a holy-grail time-lapse)": "Glättet die Helligkeitssprünge, wo Verschlusszeit, Blende oder ISO der Kamera während der Sequenz geändert wurden (ein Holy-Grail-Zeitraffer)",
+  "Mark keyframes from the grid's menu": "Keyframes über das Menü des Rasters markieren",
+  "{count} keyframes in {selected} selected": {
+    "one": "{count} Keyframe von {selected} ausgewählten",
+    "other": "{count} Keyframes von {selected} ausgewählten"
+  },
+  "Writing the blends. This can't be stopped": "Die Überblendungen werden geschrieben. Dies lässt sich nicht anhalten",
+  "Stop and change nothing": "Anhalten, ohne etwas zu ändern",
+  "Stop": "Anhalten",
+  "Frames in capture order take a blend of the keyframes either side, one undoable step each. Keyframes stay as they are": "Die Bilder erhalten in Aufnahmereihenfolge eine Überblendung der Keyframes davor und danach, je Bild ein Schritt, der sich rückgängig machen lässt. Keyframes bleiben unverändert",
+  "Blend {count} frames": {
+    "one": "{count} Bild überblenden",
+    "other": "{count} Bilder überblenden"
+  },
+  "Mark two or more keyframes": "Markieren Sie mindestens zwei Keyframes",
+  "{filename}: {reason}": "{filename}: {reason}",
+  "Couldn't read keyframe {filename}: {reason}. Nothing was changed.": "Keyframe {filename} konnte nicht gelesen werden: {reason}. Es wurde nichts geändert.",
+  "Mark two or more keyframes in the selection.": "Markieren Sie mindestens zwei Keyframes in der Auswahl.",
+  "Stopped. Nothing was changed.": "Angehalten. Es wurde nichts geändert.",
+  "Every frame already has its keyframes' blend.": "Jedes Bild hat bereits die Überblendung seiner Keyframes.",
+  "Blended {count} frames between {keyframes} keyframes.": {
+    "one": "{count} Bild zwischen {keyframes} Keyframes überblendet.",
+    "other": "{count} Bilder zwischen {keyframes} Keyframes überblendet."
+  },
+  "Evened out {count} setting changes.": "{count} Einstellungswechsel ausgeglichen.",
+  "{count} frames had no exposure settings.": {
+    "one": "{count} Bild hatte keine Belichtungseinstellungen.",
+    "other": "{count} Bilder hatten keine Belichtungseinstellungen."
+  },
+  "{count} couldn't be read.": {
+    "one": "{count} konnte nicht gelesen werden.",
+    "other": "{count} konnten nicht gelesen werden."
+  },
+  "The run failed: {reason}": "Der Durchlauf ist fehlgeschlagen: {reason}"
+}

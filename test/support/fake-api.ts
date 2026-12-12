@@ -25,6 +25,7 @@ import type {
   ThumbnailBadgeContribution,
 } from "../../src/safelight";
 import { EXTENSION_ID } from "../../src/session";
+import en from "../../locales/en.json";
 
 export interface FakePhoto {
   id: string;
@@ -62,6 +63,23 @@ export interface Rig {
   hold(): () => void;
   /** Hold the next commit until the returned function is called. */
   holdCommit(): () => void;
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
+}
+
+/** A locale file's message: text, or plural forms picked by `count`. */
+export type Message = string | Readonly<{ other: string } & Partial<Record<string, string>>>;
+
+/** Fills `{name}` placeholders and picks a plural form the way core does. */
+function format(message: Message, values: Readonly<Record<string, string | number>> | undefined, language: string): string {
+  const count = values?.count;
+  const text =
+    typeof message === "string"
+      ? message
+      : typeof count === "number"
+        ? (message[`=${count}`] ?? message[new Intl.PluralRules(language).select(count)] ?? message.other)
+        : message.other;
+  return text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
 }
 
 const DESCRIPTORS: ParamDescriptor[] = [
@@ -87,7 +105,17 @@ function shutterSeconds(exif: Pick<ExifData, "shutterSpeed">): number | null {
   return s ? Number(s[1]) : null;
 }
 
-export function fakeApi(photos: FakePhoto[]): Rig {
+/** `messages`: the locale file of `language`; a key it lacks falls back to en.json, then to the key. */
+export function fakeApi(
+  photos: FakePhoto[],
+  { language = "en", messages = {} }: { language?: string; messages?: Readonly<Record<string, Message>> } = {},
+): Rig {
+  const asked = new Set<string>();
+  const english: Readonly<Record<string, Message>> = en;
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return format(messages[key] ?? english[key] ?? key, values, language);
+  };
   const panels: PanelContribution[] = [];
   const badges: ThumbnailBadgeContribution[] = [];
   const menuItems: GridMenuItemContribution[] = [];
@@ -142,6 +170,13 @@ export function fakeApi(photos: FakePhoto[]): Rig {
     registerGridMenuItem: (c: GridMenuItemContribution) => void menuItems.push(c),
     registerKeybinding: (c: KeyActionContribution) => void keybindings.push(c),
     registerCatalogHooks: (c: CatalogHooksContribution) => void hooks.push(c),
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
     settings: {
       get: <T>(key: string, fallback: T): T => (key in settings ? (settings[key] as T) : fallback),
       set: (key: string, value: unknown) => {
@@ -201,6 +236,7 @@ export function fakeApi(photos: FakePhoto[]): Rig {
     hooks,
     commits,
     settings,
+    asked,
     changeSetting: (key, value) => {
       settings[key] = value;
       for (const listener of settingListeners) listener(key, value);
